@@ -6,13 +6,11 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// 建立上傳圖片與資料夾
 const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
 
 const DATA_FILE = path.join(__dirname, 'data.json');
 
-// 初始化預設資料
 const defaultData = {
   users: {
     '吳': { password: 'FFFFFF', role: 'user', coins: 0 },
@@ -23,12 +21,12 @@ const defaultData = {
     { id: 'd1', title: '每日任務：機密航天殺5人（需附截圖）', reward: 200 },
     { id: 'd2', title: '每日任務：絕密殺3個人（需附截圖）', reward: 500 }
   ],
-  customTasks: [], // 管理者自訂任務
+  customTasks: [],
   shopItems: [
     { id: 's1', name: '現實兌換獎品範例（管理者可自行修改）', cost: 500 }
   ],
-  submissions: [], // 任務提交與審核紀錄
-  logs: [] // 所有的操作通報紀錄
+  submissions: [],
+  logs: []
 };
 
 function loadData() {
@@ -47,7 +45,6 @@ function addLog(data, username, action) {
   data.logs.unshift({ time, username, action });
 }
 
-// 設定圖片上傳
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
@@ -57,7 +54,6 @@ const upload = multer({ storage });
 app.use(express.json());
 app.use('/uploads', express.static(uploadDir));
 
-// API: 登入驗證
 app.post('/api/login', (req, res) => {
   const { username, password } = req.body;
   const data = loadData();
@@ -73,12 +69,10 @@ app.post('/api/login', (req, res) => {
   }
 });
 
-// API: 取得所有狀態
 app.get('/api/state', (req, res) => {
   res.json(loadData());
 });
 
-// API: 提交任務（含截圖）
 app.post('/api/submit-task', upload.single('screenshot'), (req, res) => {
   const { username, taskTitle, reward } = req.body;
   const data = loadData();
@@ -90,7 +84,7 @@ app.post('/api/submit-task', upload.single('screenshot'), (req, res) => {
     taskTitle,
     reward: Number(reward),
     imageUrl,
-    status: 'pending', // pending, approved, rejected
+    status: 'pending',
     time: new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })
   };
 
@@ -100,9 +94,8 @@ app.post('/api/submit-task', upload.single('screenshot'), (req, res) => {
   res.json({ success: true });
 });
 
-// API: 管理者審核任務
 app.post('/api/review-task', (req, res) => {
-  const { subId, action } = req.body; // action: 'approve' or 'reject'
+  const { subId, action } = req.body;
   const data = loadData();
   const sub = data.submissions.find(s => s.id === subId);
 
@@ -120,7 +113,6 @@ app.post('/api/review-task', (req, res) => {
   res.json({ success: true });
 });
 
-// API: 兌換商城物品
 app.post('/api/redeem', (req, res) => {
   const { username, itemId } = req.body;
   const data = loadData();
@@ -136,7 +128,6 @@ app.post('/api/redeem', (req, res) => {
   res.json({ success: true, coins: user.coins });
 });
 
-// API: 管理者新增任務
 app.post('/api/admin/add-task', (req, res) => {
   const { title, reward } = req.body;
   const data = loadData();
@@ -146,7 +137,6 @@ app.post('/api/admin/add-task', (req, res) => {
   res.json({ success: true });
 });
 
-// API: 管理者新增商品
 app.post('/api/admin/add-item', (req, res) => {
   const { name, cost } = req.body;
   const data = loadData();
@@ -156,7 +146,6 @@ app.post('/api/admin/add-item', (req, res) => {
   res.json({ success: true });
 });
 
-// API: 管理者手動調整金幣
 app.post('/api/admin/adjust-coins', (req, res) => {
   const { targetUser, amount } = req.body;
   const data = loadData();
@@ -168,7 +157,6 @@ app.post('/api/admin/adjust-coins', (req, res) => {
   res.json({ success: true });
 });
 
-// 前端網頁介面
 app.get('/', (req, res) => {
   res.send(`
 <!DOCTYPE html>
@@ -196,7 +184,6 @@ app.get('/', (req, res) => {
 </head>
 <body>
 
-  <!-- 登入畫面 -->
   <div id="login-view" class="card">
     <h2>系統登入</h2>
     <div>
@@ -215,7 +202,6 @@ app.get('/', (req, res) => {
     <p id="login-msg" style="color: #ff6b6b;"></p>
   </div>
 
-  <!-- 玩家主畫面 (吳、黃) -->
   <div id="user-view" class="hidden">
     <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
       <div>
@@ -246,7 +232,6 @@ app.get('/', (req, res) => {
     </div>
   </div>
 
-  <!-- 管理者主畫面 (陳) -->
   <div id="admin-view" class="hidden">
     <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
       <h2 style="margin:0;">👑 管理者後台（陳）</h2>
@@ -309,3 +294,16 @@ app.get('/', (req, res) => {
       if (currentRole === 'admin') {
         document.getElementById('admin-view').classList.remove('hidden');
       } else {
+        document.getElementById('user-view').classList.remove('hidden');
+        document.getElementById('display-user').innerText = currentUser;
+      }
+      refreshData();
+    } else {
+      document.getElementById('login-msg').innerText = data.message;
+    }
+  }
+
+  function logout() {
+    location.reload();
+  }
+
