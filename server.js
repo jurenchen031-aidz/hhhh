@@ -232,4 +232,8 @@ const htmlLines = [
   '  if (data.success) {',
   '    currentUser = data.username; currentRole = data.role;',
   '    document.getElementById("login-view").classList.add("hidden");',
-  '    if (currentRole === "admin") { document.getElementById("admin-view").classList.remove("hidden"); }',
+  '    if (currentRole === "admin") { document.getElementById("admin-view").classList.remove("hidden"); }'
+  ,app.listen(PORT, function () {
+  console.log('Server running on port ' + PORT);
+});
+
